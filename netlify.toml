@@ -1,0 +1,25 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# Forwards /doa/* to the DOA gateway (it sends no CORS headers). Must come BEFORE the SPA fallback.
+# The app calls /doa by default, so no environment variable is needed.
+[[redirects]]
+  from = "/doa/*"
+  to = "https://data.doa.gov.lk/:splat"
+  status = 200
+  force = true
+
+# SPA fallback (also provided by public/_redirects).
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
