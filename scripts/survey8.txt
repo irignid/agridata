@@ -1,0 +1,12 @@
+# Survey 8:   node scripts/probe.mjs --list scripts/survey8.txt
+# Why are the history bars empty before 2025? Paddy (crop 1) for older years: "items: 0" means the API has nothing for
+# that year; a 4xx/5xx is a real error; items > 0 means the app has a bug to fix. Then the endpoints that may hold
+# several years in one response (their shapes are unknown).
+/cropix/api/v1/historical-district-crop-cultivations/district-comparison-cultivation-per-year/cropId/1/year/2025
+/cropix/api/v1/historical-district-crop-cultivations/district-comparison-cultivation-per-year/cropId/1/year/2024
+/cropix/api/v1/historical-district-crop-cultivations/district-comparison-cultivation-per-year/cropId/1/year/2023
+/cropix/api/v1/historical-district-crop-cultivations/district-comparison-cultivation-per-year/cropId/1/year/2020
+/cropix/api/v1/historical-district-crop-cultivations/district-comparison-cultivation-per-year/cropId/1/year/2015
+/cropix/api/v1/historical/crop-cultivations/cropId/1
+/cropix/api/v1/historical-district-crop-cultivations/province-crop-summary/1
+/cropix/api/v1/historical-district-crop-cultivations/district-cultivation-by-year/cropId/1/districtId/1

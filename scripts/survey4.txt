@@ -1,0 +1,9 @@
+# Survey 4:   node scripts/probe.mjs --list scripts/survey4.txt
+# Purpose: find a real per-crop TARGET to replace the previous-season baseline in the glut-risk score.
+# Season 7 = 25/26 Maha. Category 2 / crop 4 = Big Onion. All paths are from the Public APIs list.
+/cropix/api/v1/crop-cultivations/target/season/7
+/cropix/api/v1/crop-cultivations/extent/season/7
+/cropix/api/v1/crop-look/targets/district-targets/season/7/category/2/crop/4
+/cropix/api/v1/crop-look/ds-region-cultivation/targets/season/7/category/2/crop/4
+/cropix/api/v1/cultivation-target-data/seasons/7/districts
+/cropix/api/v1/crop-look/dd-report/aggrigated-report/category/2/season/7/dd/1

@@ -1,0 +1,8 @@
+# Survey 5:   node scripts/probe.mjs --list scripts/survey5.txt
+# Public endpoints only (no key). Purpose: confirm the crop list shape, per-crop district data, and whether a public
+# target exists for vegetables. Season 7 = 25/26 Maha, category 2 / crop 4 = Big Onion.
+/cropix/api/v1/crop-details/crops
+/cropix/api/v1/historical-district-crop-cultivations/district-comparison-cultivation-per-year/cropId/4/year/2025
+/cropix/api/v1/crop-look/bi-week-damage-extents/crop-extent/category-type/LOW_COUNTRY_VEGETABLES/season/7
+/cropix/api/v1/crop-look/bi-week-damage-extents/approved/crop-extent/category-type/LOW_COUNTRY_VEGETABLES/season/7
+/cropix/api/v1/crop-look/dashboard/approved/category/2/crop/4/season/7

@@ -1,0 +1,11 @@
+# Survey 7:   node scripts/probe.mjs --list scripts/survey7.txt
+# Up-country vegetables (carrot, leeks, ...): does the same endpoint family take UP_COUNTRY_VEGETABLES, and are there
+# other category names (field crops, fruits)? A 4xx on a guess just means the name is wrong. Season 7 = 25/26 Maha.
+/cropix/api/v1/crop-look/bi-week-reporting/approved/crop-cultivation-extent/category-type/UP_COUNTRY_VEGETABLES/season/7
+/cropix/api/v1/crop-look/bi-week-damage-extents/approved/crop-extent/category-type/UP_COUNTRY_VEGETABLES/season/7
+/cropix/api/v1/crop-look/bi-week-reporting/approved/crop-cultivation-extent/category-type/OFC/season/7
+/cropix/api/v1/crop-look/bi-week-reporting/approved/crop-cultivation-extent/category-type/FRUITS/season/7
+# Yearly history in one call instead of one request per year (shapes unknown):
+/cropix/api/v1/historical/crop-cultivations/cropId/4
+/cropix/api/v1/historical-district-crop-cultivations/province-crop-summary/4
+/cropix/api/v1/historical-district-crop-cultivations/up-country-low-country-crop-summary/year/2025

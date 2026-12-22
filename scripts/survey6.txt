@@ -1,0 +1,4 @@
+# Survey 6:   node scripts/probe.mjs --list scripts/survey6.txt
+# Does the crops list honour a bigger page, and is there an unpaginated list? (106 crops in total.)
+/cropix/api/v1/crop-details/crops?page=0&size=500
+/cropix/api/v1/crop-details/crop-varieties/all-crop-varieties
