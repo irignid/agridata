@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { canonicalName } from '../data/districts';
+import { FOV } from './cameraRig';
+import { createCameraController } from './cameraController';
 
 // Equirectangular projection centred on the island, in "degree units".
 const LON0 = 80.75;
@@ -32,6 +34,30 @@ function shapesOf(feature) {
     });
 }
 
+/** Footprint of a district's main landmass (its largest polygon, so remote islets do not stretch the framing). */
+function mainBox(feature) {
+  const g = feature.geometry;
+  const polys = g?.type === 'Polygon' ? [g.coordinates] : g?.type === 'MultiPolygon' ? g.coordinates : [];
+  let best = null;
+  for (const rings of polys) {
+    const ring = rings?.[0];
+    if (!Array.isArray(ring) || ring.length < 3) continue;
+    const b = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
+    for (const pt of ring) {
+      const v = project(pt);
+      b.minX = Math.min(b.minX, v.x);
+      b.maxX = Math.max(b.maxX, v.x);
+      b.minY = Math.min(b.minY, v.y);
+      b.maxY = Math.max(b.maxY, v.y);
+    }
+    b.area = (b.maxX - b.minX) * (b.maxY - b.minY);
+    if (!best || b.area > best.area) best = b;
+  }
+  return best;
+}
+// The group is rotated -90 degrees about X, so shape +Y (north) lands on world -Z.
+const boxFrom = (b) => ({ cx: (b.minX + b.maxX) / 2, cz: -(b.minY + b.maxY) / 2, w: b.maxX - b.minX, h: b.maxY - b.minY });
+
 function applyValues(entries, values) {
   const nums = Object.values(values).filter(Number.isFinite);
   if (!nums.length) {
@@ -56,13 +82,18 @@ function applyValues(entries, values) {
   });
 }
 
-export default function MapScene({ geo, values, selected, onSelect, format, label = (n) => n, noData = 'no data' }) {
+/**
+ * `command` = { mode: 'top' | 'tilt' | 'orbit' | 'show', n } from the camera menu (n changes on every press);
+ * `onMode(mode)` reports what the camera is doing ('top' | 'tilt' | 'orbit' | 'show' | 'free') so the buttons can follow;
+ * `idleShow` turns the inactivity fly-through on or off.
+ */
+export default function MapScene({ geo, values, selected, onSelect, format, label = (n) => n, noData = 'no data', command, onMode, idleShow = true }) {
   const mountRef = useRef(null);
   const tipRef = useRef(null);
   const sceneRef = useRef(null);
   // Latest props for event handlers / the render loop, without re-creating the scene.
   const live = useRef({});
-  live.current = { values, selected, onSelect, format, label, noData };
+  live.current = { values, selected, onSelect, format, label, noData, onMode, idleShow };
 
   // Build the scene once per boundary file.
   useEffect(() => {
@@ -75,19 +106,15 @@ export default function MapScene({ geo, values, selected, onSelect, format, labe
     el.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+    const camera = new THREE.PerspectiveCamera(FOV.top, 1, 0.1, 200);
     const aspect = el.clientWidth / Math.max(el.clientHeight, 1);
-    const fit = Math.max(1, 0.62 / aspect); // pull back on tall/narrow screens
-    camera.position.set(0, 4.4 * fit, 4.8 * fit);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
     controls.maxPolarAngle = Math.PI / 2.15;
-    controls.minDistance = 2.5;
-    controls.maxDistance = 12;
-    controls.target.set(0, 0.1, 0);
-    controls.update();
+    controls.minDistance = 0.8; // close enough for a single district
+    controls.maxDistance = 60; // the top view is a narrow lens from far away
 
     scene.add(new THREE.AmbientLight(0xffffff, 0.75));
     const sun = new THREE.DirectionalLight(0xffffff, 1.2);
@@ -98,12 +125,15 @@ export default function MapScene({ geo, values, selected, onSelect, format, labe
     scene.add(rim);
 
     const entries = new Map();
+    const rawBoxes = new Map();
     const pickables = [];
     const disposables = [];
 
     for (const feature of geo.features) {
       const name = canonicalName(feature.properties);
       if (!name) continue;
+      const mb = mainBox(feature);
+      if (mb && (!rawBoxes.get(name) || mb.area > rawBoxes.get(name).area)) rawBoxes.set(name, mb);
       let entry = entries.get(name);
       if (!entry) {
         const group = new THREE.Group();
@@ -131,6 +161,22 @@ export default function MapScene({ geo, values, selected, onSelect, format, labe
       }
     }
 
+    const boxes = new Map([...rawBoxes].map(([n, b]) => [n, boxFrom(b)]));
+
+    // --- camera: fly-to, hover, auto-orbit and the idle show (behaviour in cameraController.js) ---
+    const cam = createCameraController({
+      camera,
+      controls,
+      boxes,
+      reduce: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
+      isIdleShowOn: () => live.current.idleShow,
+      isHidden: () => document.hidden,
+      onMode: (mode) => live.current.onMode?.(mode),
+    });
+    camera.aspect = aspect || 1.6;
+    cam.start();
+    controls.update();
+
     // --- interaction ---
     const ray = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
@@ -146,6 +192,7 @@ export default function MapScene({ geo, values, selected, onSelect, format, labe
     };
 
     const onMove = (ev) => {
+      if (down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 5) cam.userMoved(); // a drag, not a click
       hoverName = pick(ev);
       renderer.domElement.style.cursor = hoverName ? 'pointer' : 'grab';
       const tip = tipRef.current;
@@ -176,6 +223,10 @@ export default function MapScene({ geo, values, selected, onSelect, format, labe
     cv.addEventListener('pointerleave', onLeave);
     cv.addEventListener('pointerdown', onDown);
     cv.addEventListener('pointerup', onUp);
+    const onWheel = () => cam.userMoved();
+    cv.addEventListener('wheel', onWheel, { passive: true });
+    const ACTIVITY = ['pointermove', 'pointerdown', 'wheel', 'keydown', 'touchstart'];
+    ACTIVITY.forEach((type) => window.addEventListener(type, cam.activity, { passive: true }));
 
     // --- sizing ---
     const resize = () => {
@@ -185,6 +236,7 @@ export default function MapScene({ geo, values, selected, onSelect, format, labe
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      cam.refit();
     };
     const ro = new ResizeObserver(resize);
     ro.observe(el);
@@ -206,12 +258,14 @@ export default function MapScene({ geo, values, selected, onSelect, format, labe
         e.group.position.y = 0.06 * e.sel + 0.03 * e.hover;
         e.lineMat.opacity = 0.4 + 0.55 * Math.max(e.sel, e.hover);
       });
+      cam.drive();
       controls.update();
       renderer.render(scene, camera);
     };
     tick();
 
-    sceneRef.current = { entries };
+    sceneRef.current = { entries, cam };
+    live.current.onMode?.('top');
     applyValues(entries, live.current.values || {});
 
     return () => {
@@ -221,6 +275,8 @@ export default function MapScene({ geo, values, selected, onSelect, format, labe
       cv.removeEventListener('pointerleave', onLeave);
       cv.removeEventListener('pointerdown', onDown);
       cv.removeEventListener('pointerup', onUp);
+      cv.removeEventListener('wheel', onWheel);
+      ACTIVITY.forEach((type) => window.removeEventListener(type, cam.activity));
       controls.dispose();
       disposables.forEach((d) => d.dispose());
       renderer.dispose();
@@ -233,6 +289,19 @@ export default function MapScene({ geo, values, selected, onSelect, format, labe
   useEffect(() => {
     if (sceneRef.current) applyValues(sceneRef.current.entries, values || {});
   }, [values, geo]);
+
+  // Zoom to a district when one is opened; return to the top-down overview when it is closed.
+  useEffect(() => {
+    sceneRef.current?.cam.select(selected ?? null);
+  }, [selected, geo]);
+
+  // Camera buttons. `command.n` changes on every press, so pressing the active mode again re-runs it.
+  useEffect(() => {
+    if (!command?.n) return;
+    if (command.mode === 'show') sceneRef.current?.cam.playShow();
+    else sceneRef.current?.cam.go(command.mode);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [command?.n]);
 
   return (
     <div ref={mountRef} className="absolute inset-0">

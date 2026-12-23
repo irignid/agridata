@@ -1,6 +1,7 @@
-import { lazy, Suspense, useCallback, useMemo } from 'react';
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { fmtInt } from '../api/derive';
+import CameraMenu from './CameraMenu';
 import { useI18n } from '../i18n';
 
 // Three.js (~600 kB) is only downloaded when the map first mounts.
@@ -36,18 +37,33 @@ export default function Map({ geoState, values, metric, onMetric, available, sel
   }, [values]);
   const format = useCallback((v) => `${fmtInt(v)} ${unitLabel}`, [unitLabel]);
 
+  // Camera: `cmd.n` changes on every press so the scene re-runs a mode that is already active; `camMode` is what the
+  // scene reports back (it becomes 'free' as soon as someone drags or zooms, so no button is lit).
+  const [cmd, setCmd] = useState({ mode: 'top', n: 0 });
+  const [camMode, setCamMode] = useState('top');
+  const [idleShow, setIdleShow] = useState(true);
+  const press = (mode) => {
+    setCamMode(mode);
+    setCmd((c) => ({ mode, n: c.n + 1 }));
+  };
+  // A show starts from the whole island, so close any open district first (the scene then reports 'show').
+  const playShow = () => {
+    onSelect(null);
+    setCmd((c) => ({ mode: 'show', n: c.n + 1 }));
+  };
+
   return (
     <div className="absolute inset-0">
       {geoState.loading || !geoState.geo ? (
         <Spinner label={t('map.loadingGeo')} />
       ) : (
         <Suspense fallback={<Spinner label={t('map.loadingEngine')} />}>
-          <MapScene geo={geoState.geo} values={values} selected={selected} onSelect={onSelect} format={format} label={district} noData={t('map.noData')} />
+          <MapScene geo={geoState.geo} values={values} selected={selected} onSelect={onSelect} format={format} label={district} noData={t('map.noData')} command={cmd} onMode={setCamMode} idleShow={idleShow} />
         </Suspense>
       )}
 
       {/* metric toggle */}
-      <div className="absolute left-3 top-3 z-10 flex max-w-[calc(100%-1.5rem)] overflow-x-auto rounded-full border border-white/10 bg-black/40 p-1 backdrop-blur-md">
+      <div className="absolute left-3 top-3 z-10 flex max-w-[calc(100%-4.5rem)] overflow-x-auto rounded-full border border-white/10 bg-black/40 p-1 backdrop-blur-md">
         {options.map((m) => (
           <button
             key={m.id}
@@ -61,6 +77,18 @@ export default function Map({ geoState, values, metric, onMetric, available, sel
           </button>
         ))}
       </div>
+
+      {/* camera menu (top right; steps aside for the district panel) */}
+      {geoState.geo && (
+        <CameraMenu
+          mode={camMode}
+          idleShow={idleShow}
+          onMode={press}
+          onIdleShow={() => setIdleShow((v) => !v)}
+          onPlayShow={playShow}
+          shifted={Boolean(selected)}
+        />
+      )}
 
       {/* legend + hints */}
       <div className="pointer-events-none absolute bottom-3 left-3 z-10 max-w-[calc(100%-1.5rem)] space-y-2">

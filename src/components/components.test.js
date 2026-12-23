@@ -6,6 +6,7 @@ import Map from './Map';
 import CropPanel from './CropPanel';
 import CropCards from './CropCards';
 import HistoryChart from './HistoryChart';
+import CameraMenu from './CameraMenu';
 import { filterAndSortCrops } from './CropPicker';
 import { deriveCards } from '../api/derive';
 
@@ -43,6 +44,52 @@ describe('DistrictPanel', () => {
   });
   it('names the selected crop when the district has none', () => {
     expect(panel({ ...detail, hasData: false }, { cropName: 'Brinjal' })).toContain('No brinjal figures');
+  });
+});
+
+describe('Map camera menu', () => {
+  const base = { values: {}, metric: 'area', onMetric() {}, onSelect() {}, available: ['area'] };
+  const withGeo = { loading: false, geo: { features: [] } };
+  it('shows only a hamburger button in the corner until it is pressed', () => {
+    const html = strip(renderToString(h(Map, { ...base, geoState: withGeo })));
+    expect(html).toContain('aria-label="Camera"');
+    expect(html).toContain('aria-expanded="false"');
+    for (const text of ['Orbit', 'Screen saver', 'Play a show now']) expect(html).not.toContain(text);
+  });
+  it('has no camera menu while there is no map to steer', () => {
+    const html = renderToString(h(Map, { ...base, geoState: { loading: true, geo: null } }));
+    expect(html).not.toContain('aria-label="Camera"');
+  });
+  it('steps left to clear the district panel when a district is open', () => {
+    const open = renderToString(h(Map, { ...base, geoState: withGeo, selected: 'Kandy' }));
+    const closed = renderToString(h(Map, { ...base, geoState: withGeo }));
+    expect(open).toContain('md:right-[23.5rem]');
+    expect(closed).not.toContain('md:right-[23.5rem]');
+  });
+  it('keeps the metric toggle clear of the button', () => {
+    expect(renderToString(h(Map, { ...base, geoState: withGeo }))).toContain('max-w-[calc(100%-4.5rem)]');
+  });
+});
+
+describe('CameraMenu (open)', () => {
+  const menu = (props = {}) => strip(renderToString(h(CameraMenu, { mode: 'top', idleShow: true, onMode() {}, onIdleShow() {}, onPlayShow() {}, defaultOpen: true, ...props })));
+  it('lists the three views, the screen-saver switch and play-now', () => {
+    const html = menu();
+    for (const text of ['>Top<', '>3D<', 'Orbit', 'Screen saver', 'Play a show now', 'a random camera show after 25 seconds']) expect(html).toContain(text);
+    expect(html).toContain('role="menu"');
+  });
+  it('marks the current view, and none when the camera is free or showing', () => {
+    expect(menu({ mode: 'tilt' }).match(/role="menuitemradio" aria-checked="true"/g)).toHaveLength(1);
+    expect(menu({ mode: 'free' }).match(/role="menuitemradio" aria-checked="true"/g)).toBeNull();
+    expect(menu({ mode: 'show' }).match(/role="menuitemradio" aria-checked="true"/g)).toBeNull();
+  });
+  it('reflects whether the screen saver is on', () => {
+    expect(menu({ idleShow: true })).toContain('role="menuitemcheckbox" aria-checked="true"');
+    expect(menu({ idleShow: false })).toContain('role="menuitemcheckbox" aria-checked="false"');
+  });
+  it('adds a click-away layer while open', () => {
+    expect(menu()).toContain('absolute inset-0 z-10');
+    expect(strip(renderToString(h(CameraMenu, { mode: 'top', idleShow: true, onMode() {}, onIdleShow() {}, onPlayShow() {} })))).not.toContain('role="menu"');
   });
 });
 
