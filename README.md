@@ -3,6 +3,8 @@
 Interactive 3D map of Sri Lankan agricultural data from the Department of Agriculture (DOA) Cropix API gateway.
 React + Vite + Tailwind CSS + Framer Motion + Three.js. No backend required.
 
+Check out at https://agridata-sri-lanka.netlify.app/.
+
 Click a district to open its stats panel. Districts are extruded and colour-coded by **area sown** or **average yield** (toggle at the top-left of the map).
 
 ## Quick start
@@ -73,7 +75,7 @@ node scripts/probe.mjs --list scripts/survey3.txt    # call endpoints directly a
 
 ## Planting glut risk (`src/risk/`)
 
-A 0-100 score per crop: the gap over a baseline, amplified by how perishable the crop is and how concentrated planting is in a few districts. All weights and crop tags live in `src/risk/config.js` and are **author assumptions, not DOA data**. Each tag states the marketed form it assumes (the API does not separate fresh from dried). The module is tested but not yet shown in the UI: it needs per-crop baselines (targets, or an average of recent seasons), which are still being located in the API.
+A 0-100 score per crop: the gap over a baseline, amplified by how perishable the crop is and how concentrated planting is in a few districts. All weights and crop tags live in `src/risk/config.js` and are **author assumptions, not DOA data**. Each tag states the marketed form it assumes (the API does not separate fresh from dried). The module is tested and shown in the UI.
 
 ## Structure
 
