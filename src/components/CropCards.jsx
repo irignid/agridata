@@ -20,12 +20,16 @@ const join = (...parts) => parts.filter(Boolean).join(' · ');
  * The three top cards. `cards` comes from `deriveCards`: season figures while the data season is shown, yearly
  * Maha + Yala totals for any other year or for crops without season figures.
  */
-export default function CropCards({ cards, option, yearLabel, prevLabel, season, baselineLabel }) {
+export default function CropCards({ cards, option, yearLabel, prevLabel, season, baselineLabel, loading }) {
   const { t, crop: tc, season: tSeason, stage: tStage } = useI18n();
   const seasonName = (season?.name ?? '').replace(/Maha|Yala/g, (w) => tSeason(w));
   const onSeason = cards?.basis === 'season';
 
-  const areaSub = !cards
+  // Say so when a crop has no figures, instead of leaving a row of dashes.
+  const missing = Boolean(cards) && !loading && !Number.isFinite(cards.ha);
+  const areaSub = missing
+    ? t('card.noData', { crop: tc(option.name), year: yearLabel })
+    : !cards
     ? undefined
     : onSeason
       ? join(
@@ -40,7 +44,7 @@ export default function CropCards({ cards, option, yearLabel, prevLabel, season,
           cards.changePct != null && prevLabel && t('card.vsYear', { pct: signed(cards.changePct), year: prevLabel }),
         );
 
-  const seasonSub = !cards
+  const seasonSub = !cards || missing
     ? undefined
     : onSeason
       ? join(
@@ -51,9 +55,8 @@ export default function CropCards({ cards, option, yearLabel, prevLabel, season,
       : `${tSeason('Maha')} ${fmtInt(cards.maha)} · ${tSeason('Yala')} ${fmtInt(cards.yala)}`;
 
   return (
-    <section className="-mx-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-3 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0">
+    <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       <KPICard
-        className="min-w-[82%] snap-center sm:min-w-0"
         delay={0.05}
         icon={ICONS.area}
         label={t('kpi.totalArea')}
@@ -63,7 +66,6 @@ export default function CropCards({ cards, option, yearLabel, prevLabel, season,
         sub={areaSub}
       />
       <KPICard
-        className="min-w-[82%] snap-center sm:min-w-0"
         delay={0.12}
         accent="amber"
         icon={ICONS.crop}
@@ -72,7 +74,6 @@ export default function CropCards({ cards, option, yearLabel, prevLabel, season,
         sub={option ? join(option.group, cards?.rank && t('card.rank', { n: cards.rank, total: cards.count })) : undefined}
       />
       <KPICard
-        className="min-w-[82%] snap-center sm:min-w-0"
         delay={0.19}
         accent="sky"
         icon={ICONS.season}
