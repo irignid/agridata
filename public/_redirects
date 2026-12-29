@@ -1,2 +1,4 @@
+# Forward the DOA gateway (it sends no CORS headers). "200!" = rewrite even if a file matches. Must stay above the SPA fallback.
 /doa/*  https://data.doa.gov.lk/:splat  200!
+/govi/* https://govisaviya.lk/:splat        200!
 /*      /index.html                    200

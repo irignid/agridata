@@ -14,10 +14,10 @@ export const TILT_POLAR = 0.84;
 export const IDLE_SECONDS = 25;
 export const IDLE_MS = IDLE_SECONDS * 1000;
 export const HOVER_DELAY_MS = 2500;
-export const SHOW_SECONDS = 19;   // the 'coast' show
-export const SHOW_GAP_MS = 15000; // pause between one show and the next, while nobody touches the map
-export const ORBIT_SPEED = 0.22;  // rad/s, overview auto-orbit
-export const HOVER_SPEED = 0.32;  // rad/s, drifting around a selected district
+export const SHOW_SECONDS = 19; // the 'coast' show
+export const SHOW_GAP_MS = 4000; // pause between one show and the next, while nobody touches the map
+export const ORBIT_SPEED = 0.22; // rad/s, overview auto-orbit
+export const HOVER_SPEED = 0.32; // rad/s, drifting around a selected district
 
 const KEYS = ['tx', 'ty', 'tz', 'radius', 'polar', 'az', 'fov'];
 

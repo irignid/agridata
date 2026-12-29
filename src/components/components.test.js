@@ -6,6 +6,8 @@ import Map from './Map';
 import CropPanel from './CropPanel';
 import CropCards from './CropCards';
 import HistoryChart from './HistoryChart';
+import PriceCard from './PriceCard';
+import Sparkline from './Sparkline';
 import CameraMenu from './CameraMenu';
 import { filterAndSortCrops } from './CropPicker';
 import { deriveCards } from '../api/derive';
@@ -173,5 +175,73 @@ describe('filterAndSortCrops', () => {
     expect(filterAndSortCrops(list, { sort: 'az' }).map((c) => c.id)).toEqual(['c:9', 'paddy', 'veg:tomato']);
     expect(filterAndSortCrops(list, { sort: 'area' }).map((c) => c.id)).toEqual(['paddy', 'veg:tomato', 'c:9']);
     expect(filterAndSortCrops(list, { sort: 'risk' }).map((c) => c.id)).toEqual(['veg:tomato', 'paddy', 'c:9']);
+  });
+});
+
+describe('Sparkline', () => {
+  it('draws one point per value, and nothing for fewer than two', () => {
+    const svg = renderToString(h(Sparkline, { values: [1, 5, 3], label: 'x' }));
+    expect(svg).toContain('<polyline');
+    expect(svg.match(/points="([^"]+)"/)[1].split(' ')).toHaveLength(3);
+    expect(renderToString(h(Sparkline, { values: [4] }))).toBe('');
+    expect(renderToString(h(Sparkline, { values: [] }))).toBe('');
+  });
+  it('ignores missing values and copes with a flat line', () => {
+    expect(renderToString(h(Sparkline, { values: [2, NaN, 2, 2] })).match(/points="([^"]+)"/)[1].split(' ')).toHaveLength(3);
+  });
+});
+
+describe('PriceCard', () => {
+  const beans = { item: 'Beans', category: 'Up Country', unit: 'kg', date: '2026-12-22', min: 1100, max: 1200, price: 1150, previous: 1050, changePct: 9.5,
+    series: [{ date: '2026-11-28', price: 300 }, { date: '2026-12-02', price: 365 }, { date: '2026-12-22', price: 1150 }] };
+  const entry = { marketId: 'nuwaraeliya', latestDate: '2026-12-22', active: true, item: beans };
+  const NOW = Date.parse('2026-12-24T00:00:00Z');
+  const card = (props) => strip(renderToString(h(PriceCard, { state: 'ready', entry, entries: [entry], now: NOW, ...props })));
+
+  it('shows the price, range, change, market, date, listed name and source', () => {
+    const html = card();
+    for (const text of ['Market price', 'Wholesale', 'Rs 1,150', '/ kg', '▲', '+9.5%', 'Range 1,100–1,200', 'Nuwara Eliya', 'As of 22 Dec', 'Listed as: Beans', 'HARTI via GoviSaviya']) expect(html).toContain(text);
+    expect(html).toContain('<polyline');
+  });
+  it('shows a falling price in a different direction, and no arrow for no change', () => {
+    expect(card({ entry: { ...entry, item: { ...beans, changePct: -4 } } })).toContain('▼ -4.0%');
+    expect(card({ entry: { ...entry, item: { ...beans, changePct: 0 } } })).toContain('•');
+    expect(card({ entry: { ...entry, item: { ...beans, changePct: NaN } } })).not.toContain('%');
+  });
+  it('leaves out the range when it is one price', () => {
+    expect(card({ entry: { ...entry, item: { ...beans, min: 1150, max: 1150 } } })).not.toContain('Range');
+  });
+  it('warns when the prices are old, and only then', () => {
+    expect(card()).not.toContain('days old');
+    expect(card({ now: Date.parse('2026-12-28T10:00:00Z') })).toContain('6 days old');
+  });
+  it('offers a market picker when several markets list the crop, or more can be loaded', () => {
+    const other = { ...entry, marketId: 'kandy' };
+    const two = card({ entries: [entry, other] });
+    expect(two).toContain('<select');
+    expect(two).toContain('>Kandy<');
+    expect(two).not.toContain('More markets');
+    const more = card({ canLoadMore: true });
+    expect(more).toContain('<select');
+    expect(more).toContain('More markets…');
+    expect(card()).not.toContain('<select');
+  });
+  it('says so while loading, and plainly when a crop is not priced', () => {
+    expect(card({ state: 'loading', entry: null })).toContain('Loading prices…');
+    const none = card({ state: 'none', entry: null, entries: [] });
+    expect(none).toContain('No wholesale price listed for this crop.');
+    expect(none).not.toContain('Search other markets');
+    expect(card({ state: 'none', entry: null, entries: [], canLoadMore: true })).toContain('Search other markets');
+  });
+});
+
+describe('CropPanel with a price', () => {
+  const opt = { id: 'veg:beans', name: 'Beans', group: 'Vegetables', hasSeason: false, currentHa: null, baselineHa: null, kind: null, tag: { form: 'x', perishability: 'moderate' }, risk: { score: null, level: 'none', gapPct: null } };
+  const hist = { points: [], selectedYear: null, onSelect() {}, onTogglePlay() {}, playing: false, canPlay: false, message: 'none' };
+  it('puts the price card in the panel when given one, and not otherwise', () => {
+    const entry = { marketId: 'kandy', latestDate: '2026-12-22', active: true, item: { item: 'Beans', unit: 'kg', date: '2026-12-22', min: 1, max: 1, price: 800, changePct: 0, series: [] } };
+    const withPrice = strip(renderToString(h(CropPanel, { option: opt, options: [opt], onSelect() {}, history: hist, price: { state: 'ready', entry, entries: [entry] } })));
+    expect(withPrice).toContain('Rs 800');
+    expect(strip(renderToString(h(CropPanel, { option: opt, options: [opt], onSelect() {}, history: hist })))).not.toContain('Market price');
   });
 });

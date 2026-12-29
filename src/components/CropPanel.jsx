@@ -1,11 +1,12 @@
 import CropPicker from './CropPicker';
 import HistoryChart from './HistoryChart';
+import PriceCard from './PriceCard';
 import { RISK_BAR, RISK_STYLE } from './riskStyle';
 import { fmtInt } from '../api/derive';
 import { useI18n } from '../i18n';
 
 /** Left column: crop picker, this season's glut risk, and the multi-year history. */
-export default function CropPanel({ option, options, onSelect, baselineLabel, history, className = '' }) {
+export default function CropPanel({ option, options, onSelect, baselineLabel, history, price = null, className = '' }) {
   const { t, crop: tc } = useI18n();
   if (!option) return <aside className={className} />;
   const { risk } = option;
@@ -58,6 +59,8 @@ export default function CropPanel({ option, options, onSelect, baselineLabel, hi
       ) : (
         <p className="text-[11px] leading-snug text-emerald-100/50">{t('side.noSeason')}</p>
       )}
+
+      {price && <PriceCard {...price} />}
 
       <HistoryChart
         {...history}

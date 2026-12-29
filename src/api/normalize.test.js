@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeCropExtents, normalizeCropList, normalizeHistory, normalizeDistricts, normalizeSeasonList, normalizeVegetables } from './normalize';
+import { normalizeCropExtents, normalizeCropList, normalizeHistory, normalizeMarketPrices, normalizeDistricts, normalizeSeasonList, normalizeVegetables } from './normalize';
 import { DISTRICTS } from '../data/districts';
 
 // Real response: paddy (crop id 1), year 2025, from /district-comparison-cultivation-per-year. 24 districts (no Jaffna).
@@ -136,5 +136,39 @@ describe('normalizeHistory (real shape: one row per agricultural year; seasonNam
   it('skips rows with no year or nothing in any month, and is null when nothing is left', () => {
     expect(normalizeHistory({ payloadDto: [{ seasonName: 'Annual', ...months({ may: 5 }) }, { year: 2023, ...months({}) }] })).toBeNull();
     expect(normalizeHistory({ payloadDto: [] })).toBeNull();
+  });
+});
+
+describe('normalizeMarketPrices (real shape from GoviSaviya)', () => {
+  const beans = {
+    item: 'Beans', category: 'Up Country', unit: 'kg',
+    latest: { date: '2026-12-22', min: 1100, max: 1200, price: 1150 }, previous: { date: '2026-12-21', price: 1050 }, percentChange: 9.5,
+    series: [['2026-11-28', 300], ['2026-11-29', 280], ['2026-12-02', 365]],
+  };
+  const body = (crops, extra = {}) => ({ status: 'ok', data: { market: 'Nuwaraeliya', latestDate: '2026-12-22', active: true, listed: crops.length, activeDays: 20, crops, ...extra } });
+
+  it('reads the item, unit, price range, change and trend', () => {
+    const out = normalizeMarketPrices(body([beans]));
+    expect(out).toMatchObject({ market: 'Nuwaraeliya', latestDate: '2026-12-22', active: true });
+    expect(out.items[0]).toMatchObject({ item: 'Beans', category: 'Up Country', unit: 'kg', date: '2026-12-22', min: 1100, max: 1200, price: 1150, previous: 1050, changePct: 9.5 });
+    expect(out.items[0].series).toEqual([{ date: '2026-11-28', price: 300 }, { date: '2026-11-29', price: 280 }, { date: '2026-12-02', price: 365 }]);
+  });
+  it('uses the middle of the range when no price is given, and works out the change itself when it is missing', () => {
+    const out = normalizeMarketPrices(body([{ item: 'Leeks', unit: 'kg', latest: { date: '2026-12-22', min: 100, max: 200 }, previous: { price: 120 } }]));
+    expect(out.items[0].price).toBe(150);
+    expect(out.items[0].changePct).toBeCloseTo(25, 5);
+    expect(out.items[0].series).toEqual([]);
+  });
+  it('skips items with no usable price and keeps the rest', () => {
+    const out = normalizeMarketPrices(body([{ item: 'Broken', latest: {} }, { latest: { price: 5 } }, beans]));
+    expect(out.items.map((i) => i.item)).toEqual(['Beans']);
+  });
+  it('is null when the response is not a market, or has nothing priced', () => {
+    expect(normalizeMarketPrices({ status: 'error' })).toBeNull();
+    expect(normalizeMarketPrices(body([]))).toBeNull();
+    expect(normalizeMarketPrices(null)).toBeNull();
+  });
+  it('passes an inactive market through, so the app can decide what to do', () => {
+    expect(normalizeMarketPrices(body([beans], { active: false })).active).toBe(false);
   });
 });

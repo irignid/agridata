@@ -10,8 +10,10 @@ import { useApi } from './hooks/useApi';
 import { useGeo } from './hooks/useGeo';
 import { useDistrict } from './hooks/useDistrict';
 import { useVegCategory } from './hooks/useVegCategory';
+import { usePrices } from './hooks/usePrices';
 import { useYearSeries } from './hooks/useYearSeries';
-import { DATA_YEAR, ENDPOINTS, SEASON_ID, VEG_CATEGORIES, historicalPath, historyYears } from './api/config';
+import { DATA_YEAR, ENDPOINTS, PRICE_MARKETS, SEASON_ID, VEG_CATEGORIES, historicalPath, historyYears } from './api/config';
+import { defaultEntry, findPrices } from './api/prices';
 import { formatAge } from './api/cache';
 import { normalizeCropList, normalizeHistory, normalizeSeason, normalizeSeasonList } from './api/normalize';
 import { agriYearLabel, deriveCards, deriveKpis, findSeason, historyPoints, historyTotals, mergeVeg, previousSameSeason, yearTotals } from './api/derive';
@@ -86,6 +88,24 @@ export default function App() {
     },
   });
   const histData = history.data?.cropId === numericId ? history.data : null;
+  // Wholesale market prices (HARTI via GoviSaviya): the newest-dated market that lists this crop, unless one is picked.
+  const prices = usePrices();
+  const [priceMarket, setPriceMarket] = useState(null);
+  const marketData = useMemo(() => Object.fromEntries(PRICE_MARKETS.map((m) => [m.id, prices.cells[m.id]?.data ?? null])), [prices.cells]);
+  const priceEntries = useMemo(() => (option ? findPrices(option.name, marketData, PRICE_MARKETS) : []), [option, marketData]);
+  const priceLoading = PRICE_MARKETS.filter((m) => prices.all || m.primary).some((m) => {
+    const c = prices.cells[m.id];
+    return !c || c.status === 'loading';
+  });
+  const price = {
+    state: priceEntries.length ? 'ready' : priceLoading ? 'loading' : 'none',
+    entry: priceEntries.find((e) => e.marketId === priceMarket) ?? defaultEntry(priceEntries),
+    entries: priceEntries,
+    onMarket: setPriceMarket,
+    onMore: prices.loadAll,
+    canLoadMore: !prices.all,
+  };
+
   const yearLabel = year == null ? DISTRICT_YEAR : agriYearLabel(year); // history years are agricultural years: 2024 = 2024/25
   const prevLabel = year == null ? '' : agriYearLabel(Number(year) - 1);
 
@@ -212,6 +232,7 @@ export default function App() {
   const pickCrop = (id) => {
     setPlaying(false);
     setYear(null);
+    setPriceMarket(null);
     setCropId(id);
   };
 
@@ -223,8 +244,9 @@ export default function App() {
     catalog.refresh();
     series.refresh();
     history.refresh();
+    prices.refresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [season.refresh, seasonList.refresh, cat1.veg.refresh, cat2.veg.refresh, catalog.refresh, series.refresh, history.refresh]);
+  }, [season.refresh, seasonList.refresh, cat1.veg.refresh, cat2.veg.refresh, catalog.refresh, series.refresh, history.refresh, prices.refresh]);
 
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && clear();
@@ -245,6 +267,7 @@ export default function App() {
             option={option}
             options={options}
             onSelect={pickCrop}
+            price={price}
             baselineLabel={baselineSeason?.name ?? null}
             history={{ points, selectedYear: year, onSelect: pickYear, playing, onTogglePlay: togglePlay, canPlay, message: historyMessage }}
           />

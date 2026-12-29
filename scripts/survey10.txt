@@ -1,0 +1,8 @@
+# Survey 10:   node scripts/probe.mjs --list scripts/survey10.txt
+# Dambulla Dedicated Economic Centre: it says its latest date is today (28 Dec), but the products for 24 Dec came back
+# empty. Which days actually carry products? (limit=3 keeps the output short; the first product is printed.)
+https://api.dambulladec.com/api/prices/latest-date?notAfter=2026-12-27
+https://api.dambulladec.com/api/prices/by-date/2026-12-28?page=1&limit=3
+https://api.dambulladec.com/api/prices/by-date/2026-12-27?page=1&limit=3
+https://api.dambulladec.com/api/prices/by-date/2026-12-26?page=1&limit=3
+https://api.dambulladec.com/api/prices/by-date/2026-12-23?page=1&limit=3

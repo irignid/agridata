@@ -10,6 +10,7 @@
  *   node scripts/probe.mjs <path1> <path2> <path3>      (several paths: a short summary of each, 0.3 s apart)
  *   node scripts/probe.mjs --list scripts/candidates.txt   (paths from a file, one per line; # starts a comment)
  *   node --env-file=.env scripts/probe.mjs <path> --token     (also send DOA_API_KEY)
+ *   node scripts/probe.mjs https://other.host/api/...          (a full URL: any other API; the DOA key is never sent to it)
  *
  * Use the exact path from the Public APIs list, starting with /cropix/ and with {placeholders}
  * replaced by real values. The token is only sent when you add --token, and is never printed.
@@ -42,8 +43,8 @@ if (listFile) {
 const flag = (name) => flags.has(name);
 const pick = (obj, dotted) => dotted.split(".").reduce((o, k) => o?.[k], obj);
 
-if (paths.length === 0 || paths.some((p) => !p.startsWith("/"))) {
-  console.error("Usage: node scripts/probe.mjs /cropix/api/v1/<endpoint> [more paths] [--list file] [--all] [--out file.json] [--fields a,b] [--token]");
+if (paths.length === 0 || paths.some((p) => !p.startsWith("/") && !/^https?:\/\//i.test(p))) {
+  console.error("Usage: node scripts/probe.mjs /cropix/api/v1/<endpoint> | https://full.url/... [more] [--list file] [--all] [--out file.json] [--fields a,b] [--token]");
   process.exit(1);
 }
 
@@ -52,10 +53,22 @@ const token = flag("--token") ? process.env.DOA_API_KEY || "" : "";
 if (flag("--token") && !token) console.error("(--token given but DOA_API_KEY is empty; sending no token)");
 const many = paths.length > 1;
 
+// For a non-DOA API: the first list in the response (top level, under `data`, or under `data.<key>`), so its shape can be shown.
+function firstList(parsed) {
+  if (Array.isArray(parsed)) return parsed;
+  const holders = [parsed, parsed?.data];
+  for (const h of holders) {
+    if (!h || typeof h !== "object") continue;
+    for (const v of Object.values(h)) if (Array.isArray(v)) return v;
+  }
+  return undefined;
+}
+
 async function probeOne(path, index) {
+  const external = /^https?:\/\//i.test(path);
   try {
-    const res = await fetch(base + path, {
-      headers: { Accept: "application/json", ...(token ? { Authorization: token } : {}) },
+    const res = await fetch(external ? path : base + path, {
+      headers: { Accept: "application/json", ...(token && !external ? { Authorization: token } : {}) },
       signal: AbortSignal.timeout(15_000),
     });
     const text = await res.text();
@@ -71,8 +84,17 @@ async function probeOne(path, index) {
       return;
     }
 
-    const payload = parsed?.payloadDto;
-    if (Array.isArray(payload)) {
+    const payload = external ? firstList(parsed) : parsed?.payloadDto;
+    if (external) {
+      const keys = (o) => (o && typeof o === "object" && !Array.isArray(o) ? Object.keys(o).join(", ") : "-");
+      console.log(`  keys   : ${keys(parsed)}${parsed?.data && !Array.isArray(parsed.data) ? `   data keys: ${keys(parsed.data)}` : ""}`);
+      if (Array.isArray(payload)) {
+        console.log(`  items  : ${payload.length}`);
+        if (payload[0] && typeof payload[0] === "object") console.log(`  fields : ${Object.keys(payload[0]).join(", ")}`);
+        const first = JSON.stringify(payload[0]);
+        console.log(`  first  : ${first.length > 300 ? first.slice(0, 300) + "..." : first}`);
+      }
+    } else if (Array.isArray(payload)) {
       console.log(`  items  : ${payload.length}   (totalElements ${parsed.totalElements}, totalPages ${parsed.totalPages}, page size ${parsed.size})`);
       if (payload[0] && typeof payload[0] === "object") console.log(`  fields : ${Object.keys(payload[0]).join(", ")}`);
     } else {

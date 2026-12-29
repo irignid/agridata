@@ -1,0 +1,13 @@
+# Survey 9:   node scripts/probe.mjs --list scripts/survey9.txt
+# Do the two public price APIs used by the SLVegiPrice project answer, and with what shape? (Full URLs: the DOA key is
+# never sent to them.) Wholesale prices; run on a working day for the freshest data.
+#
+# Dambulla Dedicated Economic Centre: latest report date, then that day's products (min_price / max_price)
+https://api.dambulladec.com/api/prices/latest-date?notAfter=2026-12-27
+# (put the date returned above in place of 2026-12-24 if it differs)
+https://api.dambulladec.com/api/prices/by-date/2026-12-24?page=1&limit=100
+#
+# HARTI prices through GoviSaviya: a market summary with each item's latest, previous and a short series
+https://govisaviya.lk/api/prices/market/Peliyagoda
+https://govisaviya.lk/api/prices/market/Kandy
+https://govisaviya.lk/api/prices/market/Nuwaraeliya

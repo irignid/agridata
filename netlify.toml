@@ -13,6 +13,13 @@
   status = 200
   force = true
 
+# Forwards /govi/* to GoviSaviya (HARTI wholesale prices), for the same reason.
+[[redirects]]
+  from = "/govi/*"
+  to = "https://govisaviya.lk/:splat"
+  status = 200
+  force = true
+
 # SPA fallback (also provided by public/_redirects).
 [[redirects]]
   from = "/*"

@@ -299,6 +299,41 @@ export function normalizeHistory(json) {
 }
 
 /**
+ * GoviSaviya `/api/prices/market/{market}` -> { market, latestDate, active, items: [{ item, category, unit, date, min,
+ * max, price, previous, changePct, series: [{ date, price }] }] }. Wholesale prices in Rs per `unit`. Items without a
+ * usable price are skipped; null when nothing is left.
+ */
+export function normalizeMarketPrices(json) {
+  const d = json?.data;
+  if (!d || !Array.isArray(d.crops)) return null;
+  const items = [];
+  for (const c of d.crops) {
+    const latest = c?.latest ?? {};
+    const min = num(latest.min);
+    const max = num(latest.max);
+    const price = Number.isFinite(num(latest.price)) ? num(latest.price) : Number.isFinite(min) && Number.isFinite(max) ? (min + max) / 2 : NaN;
+    if (!c?.item || !Number.isFinite(price)) continue;
+    const previous = num(c.previous?.price);
+    const reported = num(c.percentChange);
+    items.push({
+      item: String(c.item).trim(),
+      category: String(c.category ?? '').trim(),
+      unit: String(c.unit ?? 'kg').trim() || 'kg',
+      date: latest.date ?? d.latestDate ?? null,
+      min,
+      max,
+      price,
+      previous,
+      changePct: Number.isFinite(reported) ? reported : previous > 0 ? ((price - previous) / previous) * 100 : NaN,
+      series: (Array.isArray(c.series) ? c.series : [])
+        .map((pt) => ({ date: Array.isArray(pt) ? pt[0] : null, price: num(Array.isArray(pt) ? pt[1] : NaN) }))
+        .filter((pt) => pt.date && Number.isFinite(pt.price)),
+    });
+  }
+  return items.length ? { market: String(d.market ?? ''), latestDate: d.latestDate ?? null, active: d.active !== false, items } : null;
+}
+
+/**
  * `/crop-look/bi-week-damage-extents/approved/crop-extent/category-type/{type}/season/{id}`
  * -> [{ crop, targetHa, extentHa }]: the DOA's own seasonal target per crop. Null when nothing is usable.
  */

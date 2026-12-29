@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { cropSlug } from '../risk/glutRisk';
-import { CROP_NAMES, DISTRICT_NAMES, LANGS, PROVINCES, SEASON_WORDS, STRINGS } from './strings';
+import { CROP_NAMES, DISTRICT_NAMES, LANGS, MARKET_NAMES, PROVINCES, SEASON_WORDS, STRINGS } from './strings';
 
 const STORAGE_KEY = 'agridata:lang';
 const known = (id) => LANGS.some((l) => l.id === id);
@@ -11,6 +11,18 @@ function readLang() {
     return known(saved) ? saved : 'en';
   } catch {
     return 'en';
+  }
+}
+
+const LOCALES = { en: 'en-GB', si: 'si-LK', ta: 'ta-LK' };
+/** "2026-12-22" -> "22 Dec" (in the language's own month names); the ISO text if it cannot be formatted. */
+function fmtDay(iso, lang) {
+  const d = new Date(`${iso}T00:00:00Z`);
+  if (Number.isNaN(d.getTime())) return iso ?? '';
+  try {
+    return d.toLocaleDateString(LOCALES[lang] ?? 'en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  } catch {
+    return iso;
   }
 }
 
@@ -27,6 +39,8 @@ export function makeI18n(lang) {
     crop: (name) => CROP_NAMES[lang]?.[cropSlug(name)] ?? name,
     district: (name) => DISTRICT_NAMES[lang]?.[name] ?? name,
     province: (name) => PROVINCES[lang]?.[name] ?? name,
+    market: (id) => MARKET_NAMES[lang]?.[id] ?? MARKET_NAMES.en[id] ?? id,
+    date: (iso) => fmtDay(iso, lang),
     season: (word) => SEASON_WORDS[lang]?.[word] ?? word,
     stage: (name) => (STRINGS[lang]?.[`stage.${name}`] ? t(`stage.${name}`) : name),
   };

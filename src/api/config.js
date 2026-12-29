@@ -50,3 +50,20 @@ export const ENDPOINTS = {
   vegetables: env.VITE_EP_VEGETABLES || vegetablesPath(SEASON_ID),
   seasons: env.VITE_EP_SEASONS || '/cropix/api/v1/geo-data/agriculture-seasons/all-seasons',
 };
+
+/**
+ * HARTI wholesale prices through GoviSaviya (a public JSON API used by other open projects; no documented terms, so
+ * credit the source). Called through the same-origin `/govi` proxy. `primary` markets load first; the rest on request.
+ */
+export const priceMarketPath = (apiName) => `/govi/api/prices/market/${apiName}`;
+export const PRICE_MARKETS = [
+  { id: 'peliyagoda', api: 'Peliyagoda', primary: true },
+  { id: 'kandy', api: 'Kandy', primary: true },
+  { id: 'nuwaraeliya', api: 'Nuwaraeliya', primary: true },
+  { id: 'meegoda', api: 'Meegoda' },
+  { id: 'thambuttegama', api: 'Thambuththegama' },
+  { id: 'bandarawela', api: 'Bandarawela' },
+  { id: 'veyangoda', api: 'Veyangoda' },
+  { id: 'keppetipola', api: 'Keppetipola' },
+  { id: 'norochcholai', api: 'Norochchole' },
+];
