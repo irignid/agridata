@@ -5,7 +5,7 @@ import { useI18n } from '../i18n';
 
 function Stat({ label, value, unit }) {
   return (
-    <div className="min-w-0 rounded-xl border border-white/10 bg-white/[0.04] p-3">
+    <div className="min-w-0 rounded-xl glass-tile p-3">
       <p className="truncate text-[11px] uppercase tracking-wide text-emerald-100/50" title={label}>{label}</p>
       <p className="mt-1 text-lg font-semibold text-white">
         {value}
@@ -15,7 +15,7 @@ function Stat({ label, value, unit }) {
   );
 }
 
-export default function DistrictPanel({ detail, onClose, source, fetchedAt, cropName = 'Paddy' }) {
+export default function DistrictPanel({ detail, onClose, onWeather, source, fetchedAt, cropName = 'Paddy' }) {
   const { t, lang, crop, district, province } = useI18n();
   const age = formatAge(fetchedAt);
   const cropLabel = lang === 'en' ? crop(cropName).toLowerCase() : crop(cropName); // mid-sentence; Sinhala/Tamil have no case
@@ -59,6 +59,15 @@ export default function DistrictPanel({ detail, onClose, source, fetchedAt, crop
             </button>
           </div>
 
+          <button
+            type="button"
+            onClick={() => onWeather(detail.name)}
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-300/30 bg-emerald-400/10 py-2 text-sm font-semibold text-emerald-200 transition hover:bg-emerald-400/20"
+          >
+            <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-amber-300" />
+            {t('wx.title')}
+          </button>
+
           {!detail.hasData ? (
             <p className="mt-6 text-sm text-emerald-100/60">{t('panel.noFigures', { crop: cropLabel })}</p>
           ) : (
@@ -83,6 +92,7 @@ export default function DistrictPanel({ detail, onClose, source, fetchedAt, crop
                   />
                 </div>
               </div>
+              <p className="mt-4 rounded-xl border border-amber-300/25 bg-amber-300/10 p-2.5 text-[11px] text-amber-100/80">{t('panel.approx')}</p>
             </>
           )}
 

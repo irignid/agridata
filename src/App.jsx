@@ -5,6 +5,7 @@ import DistrictPanel from './components/DistrictPanel';
 import CropPanel from './components/CropPanel';
 import CropCards from './components/CropCards';
 import SettingsMenu from './components/SettingsMenu';
+import WeatherView from './components/WeatherView';
 import { buildCropOptions, cropRiskList } from './risk/cropRisks';
 import { useApi } from './hooks/useApi';
 import { useGeo } from './hooks/useGeo';
@@ -69,6 +70,8 @@ export default function App() {
   const [year, setYear] = useState(null);
   const [metric, setMetric] = useState('area');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [weatherFor, setWeatherFor] = useState(null); // district whose forecast popup is open
+  const closeWeather = useCallback(() => setWeatherFor(null), []);
   const [playing, setPlaying] = useState(false);
   const option = options.find((o) => o.id === cropId) ?? options.find((o) => o.id === 'paddy') ?? options[0] ?? null;
   const numericId = option?.numericId ?? null;
@@ -249,17 +252,18 @@ export default function App() {
   }, [season.refresh, seasonList.refresh, cat1.veg.refresh, cat2.veg.refresh, catalog.refresh, series.refresh, history.refresh, prices.refresh]);
 
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && clear();
+    // With the forecast open, Escape closes only the popup, not the district card under it.
+    const onKey = (e) => e.key === 'Escape' && !weatherFor && clear();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [clear]);
+  }, [clear, weatherFor]);
 
   return (
     <div className="flex min-h-screen flex-col md:h-screen">
       <Header status={status} note={note} refreshing={anyRefreshing} onRefresh={refreshAll} onSettings={() => setSettingsOpen(true)} />
 
       <main className="flex min-h-0 flex-1 flex-col gap-3 px-3 pb-3 md:px-6 md:pb-6">
-        <CropCards cards={cards} option={option} yearLabel={yearLabel} prevLabel={prevLabel} season={kpis?.season} baselineLabel={baselineSeason?.name ?? null} />
+        <CropCards loading={catalog.loading || (year == null ? yearLoading : history.loading)} cards={cards} option={option} yearLabel={yearLabel} prevLabel={prevLabel} season={kpis?.season} baselineLabel={baselineSeason?.name ?? null} />
 
         <section className="glass flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl md:flex-row">
           <CropPanel
@@ -282,11 +286,12 @@ export default function App() {
               onSelect={select}
               notice={mapNotice}
             />
-            <DistrictPanel detail={detail} onClose={clear} source={primary.source} fetchedAt={primary.fetchedAt} cropName={option?.name} />
+            <DistrictPanel detail={detail} onClose={clear} onWeather={setWeatherFor} source={primary.source} fetchedAt={primary.fetchedAt} cropName={option?.name} />
           </div>
         </section>
       </main>
 
+      {weatherFor && <WeatherView key={weatherFor} name={weatherFor} onPick={setWeatherFor} onClose={closeWeather} />}
       <SettingsMenu open={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </div>
   );
