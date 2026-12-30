@@ -5,6 +5,7 @@ import DistrictPanel from './components/DistrictPanel';
 import CropPanel from './components/CropPanel';
 import CropCards from './components/CropCards';
 import SettingsMenu from './components/SettingsMenu';
+import PlantView from './components/PlantView';
 import WeatherView from './components/WeatherView';
 import { buildCropOptions, cropRiskList } from './risk/cropRisks';
 import { useApi } from './hooks/useApi';
@@ -72,6 +73,8 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [weatherFor, setWeatherFor] = useState(null); // district whose forecast popup is open
   const closeWeather = useCallback(() => setWeatherFor(null), []);
+  const [plantOpen, setPlantOpen] = useState(false);
+  const closePlant = useCallback(() => setPlantOpen(false), []);
   const [playing, setPlaying] = useState(false);
   const option = options.find((o) => o.id === cropId) ?? options.find((o) => o.id === 'paddy') ?? options[0] ?? null;
   const numericId = option?.numericId ?? null;
@@ -253,10 +256,10 @@ export default function App() {
 
   useEffect(() => {
     // With the forecast open, Escape closes only the popup, not the district card under it.
-    const onKey = (e) => e.key === 'Escape' && !weatherFor && clear();
+    const onKey = (e) => e.key === 'Escape' && !weatherFor && !plantOpen && clear();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [clear, weatherFor]);
+  }, [clear, weatherFor, plantOpen]);
 
   return (
     <div className="flex min-h-screen flex-col md:h-screen">
@@ -271,6 +274,7 @@ export default function App() {
             option={option}
             options={options}
             onSelect={pickCrop}
+            onPlant={() => setPlantOpen(true)}
             price={price}
             baselineLabel={baselineSeason?.name ?? null}
             history={{ points, selectedYear: year, onSelect: pickYear, playing, onTogglePlay: togglePlay, canPlay, message: historyMessage }}
@@ -292,6 +296,10 @@ export default function App() {
       </main>
 
       {weatherFor && <WeatherView key={weatherFor} name={weatherFor} onPick={setWeatherFor} onClose={closeWeather} />}
+      {plantOpen && (
+        <PlantView options={options} marketData={marketData} markets={PRICE_MARKETS} baselineLabel={baselineSeason?.name ?? null}
+          onPick={(id) => { pickCrop(id); closePlant(); }} onClose={closePlant} />
+      )}
       <SettingsMenu open={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </div>
   );

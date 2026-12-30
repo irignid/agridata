@@ -10,6 +10,10 @@ export const LANGS = [
 
 export const STRINGS = {
   en: {
+    'plant.title': 'What should I plant?',
+    'plant.below': '{pct}% below {base}',
+    'plant.none': 'No crop is below its baseline in this season’s figures.',
+    'plant.caveat': 'National figures for the data season. A gap is not proof of demand, and soil, water and local conditions are not considered. Prices are wholesale.',
     'card.noData': 'No DOA figures for {crop} in {year}.',
     'panel.approx': 'District figures may be over-counted. Use them to compare districts, not as exact hectares.',
     'wx.week': 'Week',
@@ -170,6 +174,10 @@ export const STRINGS = {
   },
 
   si: {
+    'plant.title': 'මා වගා කළ යුත්තේ කුමක්ද?',
+    'plant.below': '{base} ට වඩා {pct}% අඩුයි',
+    'plant.none': 'මෙම කන්නයේ දත්ත අනුව කිසිදු බෝගයක් මූලික අගයට වඩා අඩු නැත.',
+    'plant.caveat': 'දත්ත කන්නයේ ජාතික අගයන්. හිඟයක් යනු ඉල්ලුම පිළිබඳ සාක්ෂියක් නොවේ; පස, ජලය සහ ප්‍රාදේශීය තත්ත්වයන් සලකා නැත. මිල තොග මිලයි.',
     'card.noData': '{year} සඳහා {crop} පිළිබඳ DOA දත්ත නැත.',
     'panel.approx': 'දිස්ත්‍රික්ක අගයන් වැඩිපුර ගණන් වී තිබිය හැක. ඒවා දිස්ත්‍රික්ක සැසඳීමට භාවිත කරන්න, නිශ්චිත හෙක්ටයාර ලෙස නොවේ.',
     'wx.week': 'සතිය',
@@ -330,6 +338,10 @@ export const STRINGS = {
   },
 
   ta: {
+    'plant.title': 'நான் எதைப் பயிரிட வேண்டும்?',
+    'plant.below': '{base} ஐ விட {pct}% குறைவு',
+    'plant.none': 'இந்தப் பருவத் தரவுகளில் எந்தப் பயிரும் அடிப்படை அளவை விடக் குறைவாக இல்லை.',
+    'plant.caveat': 'தரவுப் பருவத்தின் தேசிய அளவுகள். பற்றாக்குறை தேவைக்கான சான்று அல்ல; மண், நீர், உள்ளூர் நிலைமைகள் கருதப்படவில்லை. விலைகள் மொத்த விலைகள்.',
     'card.noData': '{year} இல் {crop} பயிருக்கு DOA தரவு இல்லை.',
     'panel.approx': 'மாவட்ட அளவுகள் அதிகமாகக் கணக்கிடப்பட்டிருக்கலாம். மாவட்டங்களை ஒப்பிட மட்டும் பயன்படுத்தவும்; துல்லியமான ஹெக்டேர் அல்ல.',
     'wx.week': 'வாரம்',

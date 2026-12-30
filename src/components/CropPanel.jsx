@@ -6,7 +6,7 @@ import { fmtInt } from '../api/derive';
 import { useI18n } from '../i18n';
 
 /** Left column: crop picker, this season's glut risk, and the multi-year history. */
-export default function CropPanel({ option, options, onSelect, baselineLabel, history, price = null, className = '' }) {
+export default function CropPanel({ option, options, onSelect, baselineLabel, history, price = null, onPlant, className = '' }) {
   const { t, crop: tc } = useI18n();
   if (!option) return <aside className={className} />;
   const { risk } = option;
@@ -20,6 +20,10 @@ export default function CropPanel({ option, options, onSelect, baselineLabel, hi
   return (
     <aside className={`space-y-4 p-3 text-xs text-emerald-100/70 ${className}`}>
       <CropPicker options={options} selected={option} onSelect={onSelect} />
+
+      <button type="button" onClick={onPlant} className="w-full rounded-xl border border-emerald-300/30 bg-emerald-400/10 py-2 text-sm font-semibold text-emerald-200 transition hover:bg-emerald-400/20">
+        {t('plant.title')}
+      </button>
 
       {option.hasSeason ? (
         <div>
