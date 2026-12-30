@@ -20,7 +20,7 @@ const join = (...parts) => parts.filter(Boolean).join(' · ');
  * The three top cards. `cards` comes from `deriveCards`: season figures while the data season is shown, yearly
  * Maha + Yala totals for any other year or for crops without season figures.
  */
-export default function CropCards({ cards, option, yearLabel, prevLabel, season, baselineLabel, loading }) {
+export default function CropCards({ cards, option, yearLabel, prevLabel, season, baselineLabel, loading, image }) {
   const { t, crop: tc, season: tSeason, stage: tStage } = useI18n();
   const seasonName = (season?.name ?? '').replace(/Maha|Yala/g, (w) => tSeason(w));
   const onSeason = cards?.basis === 'season';
@@ -69,6 +69,7 @@ export default function CropCards({ cards, option, yearLabel, prevLabel, season,
         delay={0.12}
         accent="amber"
         icon={ICONS.crop}
+        image={image}
         label={t('kpi.selectedCrop')}
         value={option ? tc(option.name) : undefined}
         sub={option ? join(option.group, cards?.rank && t('card.rank', { n: cards.rank, total: cards.count })) : undefined}

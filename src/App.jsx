@@ -32,7 +32,7 @@ export default function App() {
   const season = useApi('season', { path: ENDPOINTS.season, normalize: normalizeSeason });
   // Only names the data season; if it fails the cards fall back to other labels, so it is not in `sources`.
   const seasonList = useApi('seasons', { path: ENDPOINTS.seasons, normalize: normalizeSeasonList });
-  const catalog = useApi('crops', { path: ENDPOINTS.crops, normalize: normalizeCropList });
+  const catalog = useApi('crops:v2', { path: ENDPOINTS.crops, normalize: normalizeCropList });
 
   // Glut-risk baseline: the same kind of season one year earlier.
   const baselineSeason = useMemo(
@@ -266,7 +266,7 @@ export default function App() {
       <Header status={status} note={note} refreshing={anyRefreshing} onRefresh={refreshAll} onSettings={() => setSettingsOpen(true)} />
 
       <main className="flex min-h-0 flex-1 flex-col gap-3 px-3 pb-3 md:px-6 md:pb-6">
-        <CropCards loading={catalog.loading || (year == null ? yearLoading : history.loading)} cards={cards} option={option} yearLabel={yearLabel} prevLabel={prevLabel} season={kpis?.season} baselineLabel={baselineSeason?.name ?? null} />
+        <CropCards image={catalog.data?.find((c) => c.id === option?.numericId)?.image} loading={catalog.loading || (year == null ? yearLoading : history.loading)} cards={cards} option={option} yearLabel={yearLabel} prevLabel={prevLabel} season={kpis?.season} baselineLabel={baselineSeason?.name ?? null} />
 
         <section className="glass flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl md:flex-row">
           <CropPanel

@@ -367,7 +367,9 @@ export function normalizeCropList(json) {
     const group = textOf(inner.cropsubcategorydto ?? inner.cropsubcategory ?? inner.cropcategory, [
       'name', 'description', 'subcategoryname', 'sub_category_name', 'cropsubcategoryname', 'categoryname', 'label', 'title',
     ]);
-    out.push(group ? { id, name, group } : { id, name });
+    // A signed, expiring storage link: fine to show, not to store long-term.
+    const url = String(inner.presignedurl ?? '');
+    out.push({ id, name, ...(group && { group }), ...(url.startsWith('https://') && { image: url }) });
   }
   return out.length > 0 ? out : null;
 }
