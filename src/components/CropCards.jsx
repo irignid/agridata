@@ -72,7 +72,7 @@ export default function CropCards({ cards, option, yearLabel, prevLabel, season,
         image={image}
         label={t('kpi.selectedCrop')}
         value={option ? tc(option.name) : undefined}
-        sub={option ? join(option.group, cards?.rank && t('card.rank', { n: cards.rank, total: cards.count })) : undefined}
+        sub={option ? join(tc(option.group), cards?.rank && t('card.rank', { n: cards.rank, total: cards.count })) : undefined}
       />
       <KPICard
         delay={0.19}

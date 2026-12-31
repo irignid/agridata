@@ -53,7 +53,7 @@ export default function CropPicker({ options, selected, onSelect }) {
       >
         <span className="min-w-0">
           <span className="block truncate text-sm font-semibold text-white">{selected ? tc(selected.name) : '—'}</span>
-          <span className="block truncate text-[11px] text-emerald-100/50">{selected?.group}</span>
+          <span className="block truncate text-[11px] text-emerald-100/50">{selected?.group && tc(selected.group)}</span>
         </span>
         <span aria-hidden="true" className="text-emerald-100/60">▾</span>
       </button>
@@ -77,7 +77,7 @@ export default function CropPicker({ options, selected, onSelect }) {
           <select value={group} onChange={(e) => setGroup(e.target.value)} aria-label={t('pick.group')} className={`${field} max-w-[11rem]`}>
             <option value="">{t('pick.all')}</option>
             {groups.map((g) => (
-              <option key={g} value={g}>{g}</option>
+              <option key={g} value={g}>{tc(g)}</option>
             ))}
           </select>
           <label className="flex items-center gap-1.5 text-xs text-emerald-100/70">
@@ -98,7 +98,7 @@ export default function CropPicker({ options, selected, onSelect }) {
               >
                 <span className="min-w-0">
                   <span className="block truncate text-sm text-white">{tc(o.name)}</span>
-                  <span className="block truncate text-[11px] text-emerald-100/45">{tc(o.name) !== o.name ? `${o.name} · ` : ''}{o.group}</span>
+                  <span className="block truncate text-[11px] text-emerald-100/45">{tc(o.name) !== o.name ? `${o.name} · ` : ''}{tc(o.group)}</span>
                 </span>
                 <span className="flex shrink-0 items-center gap-2 text-xs text-emerald-100/60">
                   {o.hasSeason && Number.isFinite(o.currentHa) && <span>{fmtInt(o.currentHa)} {t('unit.ha')}</span>}

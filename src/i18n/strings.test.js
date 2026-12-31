@@ -34,7 +34,7 @@ describe('makeI18n', () => {
   it('translates districts and common crops, and leaves unknown crops in English', () => {
     expect(si.district('Kandy')).toBe('මහනුවර');
     expect(si.crop('Big Onion')).toBe('ලොකු ලූණු');
-    expect(si.crop('Dragon Fruit')).toBe('Dragon Fruit');
+    expect(si.crop('Not A Listed Crop')).toBe('Not A Listed Crop');
     expect(makeI18n('ta').stage('Completed')).toBe('நிறைவடைந்தது');
     expect(makeI18n('en').stage('Unheard Of')).toBe('Unheard Of');
   });
