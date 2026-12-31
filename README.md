@@ -3,9 +3,18 @@
 Interactive 3D map of Sri Lankan agricultural data from the Department of Agriculture (DOA) Cropix API gateway.
 React + Vite + Tailwind CSS + Framer Motion + Three.js. No backend required.
 
+**Data source: Department of Agriculture, Sri Lanka**
+
 Check out at https://agridata-sri-lanka.netlify.app/.
 
 Click a district to open its stats panel. Districts are extruded and colour-coded by **area sown** or **average yield** (toggle at the top-left of the map).
+
+## Features
+
+- **Dashboard:** crop picker, season figures and targets, glut risk, national history, crop photos from the DOA crop list.
+- **What should I plant?** Crops planted below their DOA target (or last season), with glut risk, storability and wholesale price.
+- **District weather:** open it from a district card. Seven-day forecast, a time wheel for today, and nearby districts.
+- English, Sinhala and Tamil.
 
 ## Quick start
 
@@ -51,9 +60,29 @@ The app targets `https://data.doa.gov.lk` (via proxy for CORS) and normalizes Cr
 
 If live JSON field names differ, adjust the alias lists in `src/api/normalize.js`.
 
+## Other data sources
+
+| Data                      | Source                                                                                                                   |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Crop list and photos      | DOA Cropix `/cropix/api/v1/crop-details/crops` (photo links are signed and expire)                                       |
+| National history per crop | DOA Cropix `/cropix/api/v1/historical/crop-cultivations/cropId/{id}`                                                     |
+| Wholesale prices          | HARTI data via [GoviSaviya](https://govisaviya.lk) (no published terms found) `govisaviya.lk/api/prices/market/{market}` |
+| Weather                   | [Open-Meteo](https://open-meteo.com/), CC BY 4.0, free for non-commercial use                                            |
+
+## Limitations
+
+- District totals look over-counted against national figures. Use them to compare districts, not as exact hectares.
+- District data was only available for 2025.
+- Prices are wholesale, not retail.
+- "What should I plant?" shows a national production gap. It is not proof of demand and ignores soil and water.
+- Sinhala(partly) and Tamil text has not been reviewed by a native speaker.
+- Some crops have no photo or no figures.
+
 ## District boundaries
 
 Fetched at runtime (no key) and cached for 7 days: UNDP's ArcGIS layer `SriLanka_districts_20251207`, then geoBoundaries LKA ADM2 as a second source. If both are unreachable and no cached copy exists, a coarse blob-per-district outline is drawn. See `src/data/geo.js`.
+
+Credits: UNDP (licence: [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/)); geoBoundaries, with OpenStreetMap and Wambacher, ODbL 1.0 (confirm in the boundary metadata).
 
 ## CORS
 

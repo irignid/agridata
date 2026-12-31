@@ -4,6 +4,15 @@ import { cacheStats, clearCache } from '../api/cache';
 import { LANGS } from '../i18n/strings';
 import { useI18n } from '../i18n';
 
+// Names of data providers, shown as written in every language.
+const CREDITS = [
+  ['Department of Agriculture, Sri Lanka', 'https://doa.gov.lk'],
+  ['HARTI prices via GoviSaviya', 'https://govisaviya.lk'],
+  ['Weather: Open-Meteo.com (CC BY 4.0)', 'https://open-meteo.com'],
+  ['Boundaries: UNDP', 'https://www.undp.org'],
+  ['Boundaries: geoBoundaries, OpenStreetMap (ODbL 1.0)', 'https://www.geoboundaries.org'],
+];
+
 export default function SettingsMenu({ open, onClose }) {
   const { t, lang, setLang } = useI18n();
   const [confirm, setConfirm] = useState(false);
@@ -66,6 +75,11 @@ export default function SettingsMenu({ open, onClose }) {
       <section className="mt-5">
         <h3 className="text-[11px] font-medium uppercase tracking-wide text-emerald-100/60">{t('set.about')}</h3>
         <p className="mt-2 text-xs leading-relaxed text-emerald-100/60">{t('set.aboutText')}</p>
+        <ul className="mt-2 space-y-1 text-[11px] text-emerald-100/50">
+          {CREDITS.map(([name, url]) => (
+            <li key={url}><a href={url} target="_blank" rel="noreferrer" className="underline">{name}</a></li>
+          ))}
+        </ul>
         {lang !== 'en' && <p className="mt-2 text-[11px] leading-relaxed text-amber-200/70">{t('set.translationNote')}</p>}
       </section>
     </Modal>
