@@ -91,8 +91,10 @@ async function probeOne(path, index) {
       if (Array.isArray(payload)) {
         console.log(`  items  : ${payload.length}`);
         if (payload[0] && typeof payload[0] === "object") console.log(`  fields : ${Object.keys(payload[0]).join(", ")}`);
-        const first = JSON.stringify(payload[0]);
-        console.log(`  first  : ${first.length > 300 ? first.slice(0, 300) + "..." : first}`);
+        if (payload.length) {
+          const first = JSON.stringify(payload[0]);
+          console.log(`  first  : ${first.length > 300 ? first.slice(0, 300) + "..." : first}`);
+        }
       }
     } else if (Array.isArray(payload)) {
       console.log(`  items  : ${payload.length}   (totalElements ${parsed.totalElements}, totalPages ${parsed.totalPages}, page size ${parsed.size})`);
